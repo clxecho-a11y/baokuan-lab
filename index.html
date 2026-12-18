@@ -325,7 +325,7 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
   <div class="meta"><span class="pill dark">所有時間皆為美東時間（ET）</span><span class="pill" id="mInfo">資料載入中…</span></div>
  </div>
  <div class="panel" id="heroPanel" hidden>
-  <h3>資料概況 <span>近半年 · 至 2026-12-18</span></h3>
+  <h3>資料概況 <span>近半年 · 至 <span class="genD">2026-12-18</span></span></h3>
   <div class="stats"><div class="stat"><b data-to="0" id="stOwn">0</b><span>自家頻道</span></div><div class="stat"><b data-to="0" id="stComp">0</b><span>競品頻道</span></div><div class="stat"><b data-to="0" id="stVid">0</b><span>支影片</span></div></div>
   <div class="small" style="margin-bottom:8px">各組爆款率（觀看 ≥ 頻道中位數 2 倍）</div>
   <div class="mini" id="mini"></div>
@@ -429,7 +429,7 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
 <div class="sh"><div><h2>方法與競品</h2></div></div>
 <details open><summary>資料怎麼來的</summary>
 <ul class="small">
-<li>公開資料：各頻道「影片」和「Shorts」頁面上近半年的標題、觀看數、片長。抓取日 2026-12-18（美東）。觀看數會隨時間增加，發布 5 天內的影片不納入規律計算。</li>
+<li>公開資料：各頻道「影片」和「Shorts」頁面上近半年的標題、觀看數、片長。抓取日 <span class="genD">2026-12-18</span>（美東，每週一更新）。觀看數會隨時間增加，發布 5 天內的影片不納入規律計算。</li>
 <li>發布時間：1,314 支樣本影片查到確切時間並換算成美東時間；其他影片用頁面上的「N 天前」推算日期。</li>
 <li>會員專屬、直播進行中或即將直播的影片不納入。同一頻道在「直播」頁重複出現的影片只算一次。</li>
 <li>爆款＝觀看數 ≥ 該頻道同類型中位數 2 倍。比值用 Mantel-Haenszel 方法按頻道分層，避免大頻道蓋過小頻道。</li>
@@ -439,7 +439,7 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
 <details><summary>競品清單（來自競品表）</summary><div id="compList" class="small"></div></details>
 </section>
 </main>
-<footer>爆款標題與縮圖實驗室 · 資料至 2026-12-18（美東時間） · 分數與點擊率區間為估計值</footer>
+<footer>爆款標題與縮圖實驗室 · 資料至 <span class="genD">2026-12-18</span>（美東時間，每週一更新） · 分數與點擊率區間為估計值</footer>
 </div>
 </div>
 <script src="features.js"></script>
@@ -917,7 +917,8 @@ async function start(){
  }catch(e){$('loading').textContent='資料載入失敗，請重新整理頁面。';return}
  prep();buildLift();
  const ok=okRows();
- $('mInfo').textContent=`${M.chans.filter(c=>c.grp==='own').length} 個自家頻道 · ${M.chans.filter(c=>c.grp!=='own').length} 個競品 · ${V.length.toLocaleString()} 支影片（${ok.length.toLocaleString()} 支納入計算）· 資料至 2026-12-18`;
+ $('mInfo').textContent=`${M.chans.filter(c=>c.grp==='own').length} 個自家頻道 · ${M.chans.filter(c=>c.grp!=='own').length} 個競品 · ${V.length.toLocaleString()} 支影片（${ok.length.toLocaleString()} 支納入計算）· 資料至 ${M.gen}`;
+ document.querySelectorAll('.genD').forEach(e=>e.textContent=M.gen);
  $('fTopic').innerHTML+=TOPICS.map(t=>`<option>${esc(t)}</option>`).join('');
  pills('fGrp','頻道分組');pills('fType','類型');pills('fDays','發布時間');pills('fTopic','題材',true);pills('sType','類型');pills('sLive','影片狀態');$('sLive').addEventListener('change',renderScore);pills('sConv','簡體自動轉繁體');
  const own=M.chans.filter(c=>c.grp==='own'),oth=M.chans.filter(c=>c.grp!=='own');
