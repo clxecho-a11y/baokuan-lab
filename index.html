@@ -18,7 +18,8 @@
 --ease:cubic-bezier(.22,1,.36,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:20px}
+html{scroll-padding-top:70px}
+@media(min-width:900px){html{scroll-padding-top:20px}}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 Outfit,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .scroll,pre{overflow-x:auto}
 a{color:inherit}
@@ -175,6 +176,43 @@ button.ghost{background:var(--soft);color:var(--ink)}
 .sim a:hover{transform:translateX(4px)}
 .sim a+a{border-top:1px dashed var(--line)}
 
+/* generator */
+.gin{display:grid;gap:14px}
+.gin label.fl{align-content:start}
+@media(min-width:900px){.gin>label.fl{grid-template-rows:auto 1fr}.gin>label.fl textarea{height:100%;min-height:150px}}
+@media(min-width:900px){.gin{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+input[type=text]{appearance:none;background:var(--soft);border:0;border-radius:999px;padding:10px 16px;min-height:44px;width:100%;transition:box-shadow .2s}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);display:inline-block}
+.pill.ok .dot{background:var(--good)}.pill.off .dot{background:var(--mute)}
+#gAI .spark{display:inline-block}
+#gAI[aria-busy=true] .spark{animation:spin 1.2s linear infinite}
+#gAI[aria-busy=true],#gRule[aria-busy=true]{opacity:.75;pointer-events:none}
+.gens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;margin-top:16px}
+.gc{display:grid;gap:10px;align-content:start;border-radius:26px}
+.gc.top{background:var(--mint)}
+.gh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gh .rank{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:600;font-size:14px}
+.gc.top .gh .rank{background:var(--ink);color:var(--inv)}
+.gh .tg{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.gh .tg.p{background:var(--lav);color:var(--ink)}
+.gh .ms{margin-left:auto;display:flex;align-items:center;gap:6px}
+.ring.sm{width:52px;height:52px}.ring.sm circle{stroke-width:8}.ring.sm b{font-size:17px}
+.gt{font-size:16.5px;font-weight:500;line-height:1.45}
+.mock{aspect-ratio:16/9;border-radius:16px;background:linear-gradient(135deg,#2b2a33,#4a3f5c 60%,#6b4a55);display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px 16px;color:#fff;overflow:hidden;position:relative}
+.mock span{font-weight:700;font-size:clamp(14px,2.2vw,18px);line-height:1.15;align-self:flex-start;max-width:100%;overflow-wrap:anywhere}
+.mock span.big{font-size:clamp(20px,3.1vw,28px);background:#ffd84d;color:#141316;padding:2px 8px;border-radius:6px}
+.mock em{position:absolute;right:10px;bottom:8px;font-style:normal;font-size:11px;opacity:.6}
+.gc .why2{font-size:13.5px;color:var(--mute);margin:0}
+.gc .chk{font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px}
+.gc .chk span{padding:2px 9px;border-radius:999px;background:var(--soft)}
+.gc .chk span.m{background:var(--pink);color:var(--bad)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{min-height:36px;padding:6px 13px;font-size:13.5px}
+.orig{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:16px;background:var(--card);border-radius:22px;padding:14px 18px;box-shadow:var(--sh);font-size:14px}
+.orig b{font-size:24px;font-weight:500}
+.gnote{margin-top:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
 /* gallery */
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .th{background:var(--card);border-radius:22px;overflow:hidden;text-decoration:none;display:flex;flex-direction:column;box-shadow:var(--sh);transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
@@ -235,7 +273,7 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
  .mini i{animation:growY 1s var(--ease) both;animation-delay:calc(var(--d,0)*90ms)}
  .hours i{animation:growY .8s var(--ease) both;animation-delay:calc(var(--d,0)*18ms);transform-origin:bottom}
  .rng i,.rng b{animation:fade .7s var(--ease) both}
- .th,.why li,.vt-row{animation:rise .6s var(--ease) both;animation-delay:calc(var(--d,0)*30ms)}
+ .th,.why li,.vt-row,.gc{animation:rise .6s var(--ease) both;animation-delay:calc(var(--d,0)*30ms)}
  .js .rv{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
  .js .rv.in{opacity:1;transform:none}
  .skel span{animation:pulse 1.4s ease-in-out infinite alternate}.skel span:nth-child(2){animation-delay:.2s}.skel span:nth-child(3){animation-delay:.4s}
@@ -255,6 +293,7 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
 <aside class="rail" aria-label="章節">
  <div class="logo" aria-hidden="true">爆</div>
  <a class="rb" href="#key" aria-label="3 個重點"><svg viewBox="0 0 24 24"><path d="M12 3l2.3 5.6L20 9.3l-4.4 3.8 1.4 5.9L12 16l-5 3 1.4-5.9L4 9.3l5.7-.7z"/></svg><span class="tip">3 個重點</span></a>
+ <a class="rb" href="#gen" aria-label="幫我寫"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="2.5"/></svg><span class="tip">幫我寫</span></a>
  <a class="rb" href="#score" aria-label="草稿打分"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span class="tip">草稿打分</span></a>
  <a class="rb" href="#patterns" aria-label="爆款規律"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tip">爆款規律</span></a>
  <a class="rb" href="#thumbs" aria-label="縮圖牆"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span class="tip">縮圖牆</span></a>
@@ -266,7 +305,7 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
 </aside>
 <div class="main">
 <nav class="mnav scroll" aria-label="章節">
-<a href="#key">3 個重點</a><a href="#score">草稿打分</a><a href="#patterns">爆款規律</a><a href="#thumbs">縮圖牆</a><a href="#videos">影片表</a><a href="#internal" id="navInt">內部點擊率</a><a href="#method">方法與競品</a>
+<a href="#key">3 個重點</a><a href="#gen">幫我寫</a><a href="#score">草稿打分</a><a href="#patterns">爆款規律</a><a href="#thumbs">縮圖牆</a><a href="#videos">影片表</a><a href="#internal" id="navInt">內部點擊率</a><a href="#method">方法與競品</a>
 </nav>
 <header class="hero">
  <div>
@@ -287,6 +326,28 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
 <section id="key" class="rv" hidden>
 <div class="sh"><div><h2>先看這 3 點</h2><p class="lead">比值＝有這個寫法的爆款率 ÷ 沒有的爆款率，已按頻道分層。</p></div><div class="legend"><span><i style="background:var(--up)"></i>較容易爆</span><span><i style="background:var(--dn)"></i>較難爆</span></div></div>
 <div class="grid3" id="kpCards"></div>
+</section>
+
+<section id="gen" class="rv" hidden>
+<div class="sh"><div><h2>幫我寫標題和縮圖字</h2><p class="lead">填這集的話題，或貼上原本的標題和縮圖字，照爆款規律和團隊寫作指令寫出 5 組建議，每組直接打分。</p></div><span class="pill" id="gMode"><i class="dot"></i>正在確認 AI 能不能用…</span></div>
+<div class="fbox">
+ <div class="frow">
+  <div class="fl grow"><label class="flab" for="gCh">頻道</label><select id="gCh"></select></div>
+  <div class="fl"><span class="flab">類型</span><select id="gType" hidden><option value="v">長片</option><option value="s">Shorts</option></select></div>
+  <div class="fl"><span class="flab">影片狀態</span><select id="gLive" hidden><option value="ord">普通長片</option><option value="live">直播中</option><option value="done">直播已結束</option><option value="clip">精華剪輯</option></select></div>
+ </div>
+ <div class="gin">
+  <label class="fl"><span class="flab">這集話題和重點（話題或原標題至少填一個）</span><textarea id="gTopic" rows="5" placeholder="例：張又俠被查後，軍委只剩習近平和張升民。主持人認為習在清洗自己人，下一步可能輪到劉振立。"></textarea></label>
+  <div class="fl" style="gap:12px">
+   <label class="fl"><span class="flab">最熱關鍵詞或人名（用、分開，可不填）</span><input id="gKw" type="text" placeholder="例：張又俠、張升民"></label>
+   <label class="fl"><span class="flab">原本的標題（可不填）</span><input id="gOT" type="text"></label>
+   <label class="fl"><span class="flab">原本的縮圖字（每行一句，可不填）</span><textarea id="gOH" rows="2"></textarea></label>
+  </div>
+ </div>
+ <div class="frow" style="align-items:center"><button id="gAI" type="button"><span class="spark">✦</span> AI 生成 5 組</button><button id="gRule" class="ghost" type="button">用句型快速生成</button><button id="gEx" class="ghost" type="button">載入範例</button><span class="small" id="gNote" role="status"></span></div>
+</div>
+<div id="gOrig"></div>
+<div class="gens" id="gOut"></div>
 </section>
 
 <section id="score" class="rv" hidden>
@@ -608,6 +669,127 @@ function motion(){
 }
 $('themeBtn').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('lab_theme',r.dataset.theme)}catch(e){}};
 try{const t=localStorage.getItem('lab_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+
+// ---------- generator ----------
+const HARDW=TF.HARD,CONFW=TF.CONFLICT;
+let SAMPLE=null,SAMPLE_P=null;
+function chSuffix(c){const L=V.filter(r=>r.c==c).map(r=>r.title.split(/[｜|]/));const cnt={};let n=0;
+ for(const p of L){if(p.length<2)continue;n++;const s=p[p.length-1].replace(/#\S+/g,'').trim();if(s&&TF.hanLen(s)<=10&&!/\d{2}/.test(s))cnt[s]=(cnt[s]||0)+1}
+ const best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];return best&&best[1]>=Math.max(5,L.length*.3)?best[0]:''}
+function cut(s,n){s=String(s||'').trim();if(TF.hanLen(s)<=n)return s;let o='',k=0;for(const ch of s){if(/[\u3400-\u9fffA-Za-z0-9]/.test(ch))k++;if(k>n)break;o+=ch}return o}
+function genInput(){return{c:+$('gCh').value,ty:$('gType').value,live:$('gLive').value,topic:conv($('gTopic').value.trim()),kw:conv($('gKw').value.trim()),ot:conv($('gOT').value.trim()),oh:conv($('gOH').value.trim())}}
+function ruleGen(I){
+ const text=TF.norm([I.topic,I.kw,I.ot,I.oh].join('，'));
+ const kws=I.kw.split(/[、,，\s]+/).map(s=>s.trim()).filter(s=>TF.hanLen(s)>=2);
+ const fn=TF.features(text).names;
+ const names=[...new Set(kws.filter(k=>fn.includes(k)||TF.hanLen(k)<=3).concat(fn))];
+ const A=names[0]||kws[0]||'',B=names.find(n=>n!==A)||'';
+ const hot=kws[0]||A;
+ const hw=HARDW.find(w=>text.includes(w))||'',cw=CONFW.find(w=>text.includes(w))||'';
+ const cl=TF.norm(I.topic+'，'+I.ot).split(/[，,。！!？?；;：:\n／/｜|]+/).map(s=>s.replace(/^(主持人|節目|本集)(認為|說|指出)/,'').trim()).filter(s=>TF.hanLen(s)>=3&&TF.hanLen(s)<=18);
+ const ev=hw&&A?A+hw:(cl[0]?cut(cl[0],10):hot);
+ const rest=cl.filter(s=>!s.includes(ev)&&s!==cl[0]);
+ const c2=rest[0]?cut(rest[0],12):'',c3=rest[1]?cut(rest[1],12):'';
+ const party=/中共|北京|中南海|習近平|軍委|政治局/.test(text);
+ const verb=/軍|調兵|兵/.test(text)?'調兵':'自保';
+ const out=[];const P=(pattern,angle,aud,title,thumb,big)=>{if(title&&thumb.filter(Boolean).length)out.push({pattern,angle,aud,title,thumb:thumb.filter(Boolean),big})};
+ if(ev)P('強3','停在事件太淺，往下問一層「誰」','新觀眾',`${ev}${c2?'，'+c2:''}，下一個是誰？`,[ev,'下一個是誰？'],2);
+ if(A)P('強3','人名放最前，問誰還能撐住','新觀眾',`${A}${hw||'出事'}後，${party?'北京':''}誰還能${verb}？`,[`${A}${hw||'出事'}`,`誰還能${verb}？`],2);
+ if(A&&(c2||hw))P('強1','三行階梯：人名→定性→結論','老觀眾',`${A}${hw?hw:''}！${c2||'內幕曝光'}${c3?'，'+c3:''}？`,[A,c2||(hw?hw+'內幕':'內幕曝光'),c3?cut(c3,10)+'？':'誰先出事？'],3);
+ if(cl[0])P('強2','兩行字條：事件＋問句','老觀眾',`${cut(cl[0],14)}，${c2||'背後真相是什麼'}？`,[cut(cl[0],12),c2?cut(c2,11)+'？':'背後是誰？'],2);
+ if(party&&/抗議|封殺|審查|瞞|壓|民怨|維權|示威|封控|曝光/.test(text)&&cl[0])P('強4','控制失效：壓不住了','新觀眾',`${cut(cl[0],14)}，中共壓不住了！？${c2}`,[cut(cl[0],12),'中共壓不住了？'],2);
+ if(A&&B&&cw)P('強6','兩個人物對衝','新觀眾',`${A}和${B}${cw||'攤牌'}，${c2||'誰會先倒'}？`,[`${A}vs${B}`,'誰先倒？'],2);
+ if(A&&hw)P('傳聞問句','沒證實的說法用問句','新觀眾',`傳${A}${hw}？${c2||'官方至今沒回應'}`,[`傳${A}${hw}？`,c2||'官方沉默'],1);
+ if(I.ot){const TW=/藏玄機|有玄機|最新講話/g;const f=TF.features(I.ot);let t=TF.mainPart(I.ot).replace(TW,'').trim();if(f.chain)t=t.split(/[；;／/]/)[0].trim();
+  if(TF.hanLen(t)<8)t=(ev||t)+(c2?'，'+c2:'');t=t.replace(/^[，：]+|[，：]+$/g,'');
+  let th=I.oh?I.oh.split('\n').map(x=>cut(x.replace(TW,'').trim(),12)).filter(x=>TF.hanLen(x)>=2):[];if(!th.length)th=[cut(ev||hot,10),'下一個是誰？'];if(th.length===1)th.push('下一個是誰？');
+  P('修正原稿','原稿拿掉紅線、只留一個主鉤子','老觀眾',t+(/[？?！!]$/.test(t)?'':'？'),th,th.length)}
+ const suf=chSuffix(I.c);if(suf)out.forEach(o=>{if(!o.title.includes(suf))o.title+='｜'+suf});
+ const seen=new Set();return out.filter(o=>{const k=o.title;if(seen.has(k))return false;seen.add(k);return true})}
+function aiPrompt(I){
+ const ch=CH[I.c],g=ch.grp==='own'?'own':'comp',L=LIFT[g+I.ty];
+ const lifts=LIFTK.map(k=>({k,...L[k]})).filter(x=>x.v&&x.n>=20).sort((a,b)=>b.v-a.v).map(x=>`${LBL[x.k]} ${x.v.toFixed(2)} 倍`).join('、');
+ const tops=TOPICS.map(t=>({t,...L['T:'+t]})).filter(x=>x.v&&x.n>=15).sort((a,b)=>b.v-a.v).map(x=>`${x.t} ${x.v.toFixed(2)} 倍`).join('、');
+ const mine=okRows().filter(r=>r.c==I.c&&r.t===I.ty&&r.hit).sort((a,b)=>b.mult-a.mult).slice(0,6).map(r=>'- '+r.title+(M.thumb[r.id]?`（縮圖字：${M.thumb[r.id].txt}）`:'')).join('\n')||'（沒有）';
+ const qb=bigr(I.topic+I.kw+I.ot+I.oh);
+ const sims=hitsIdx().filter(x=>(g==='own'?x.r.grp==='own':x.r.grp!=='own')&&x.r.t===I.ty).map(x=>({r:x.r,s:jac(qb,x.b)})).sort((a,b)=>b.s-a.s).slice(0,8).map(x=>`- ${x.r.f.mainText}（${CH[x.r.c].name}，${x.r.mult.toFixed(1)} 倍）`+(M.thumb[x.r.id]?`（縮圖字：${M.thumb[x.r.id].txt}）`:'')).join('\n');
+ const lv={ord:'普通長片',live:'直播中',done:'直播已結束',clip:'精華剪輯'}[I.live];
+ return `你是中文時政／新聞評論 YouTube 頻道的標題與縮圖文字專家，一律用繁體中文。
+任務：替下面這集寫 5 組「標題＋縮圖文字」，切入角度都不同；至少 1 組照頻道格式給老觀眾，至少 2 組給新觀眾（最熱關鍵詞放大，不靠老觀眾才懂的梗）。
+
+頻道：${ch.name}（${ty2(I.ty)}，${lv}）
+這集話題和重點：${I.topic||'（未填）'}
+最熱關鍵詞：${I.kw||'（未填）'}
+原本的標題：${I.ot||'（無）'}
+原本的縮圖字：${I.oh||'（無）'}
+
+寫作規則：
+1. 以話題內容為準，不要加入話題裡沒有的人名、數字或事件；沒證實的說法用問句，不要用驚嘆號寫成定論。不要和主持人的觀點相反。
+2. 縮圖字另寫，不照抄標題；最熱的關鍵詞或人名一定放上縮圖。縮圖 2 到 3 行，每行最多 12 個字，標出哪一行是大字主標。
+3. 主鉤子只有一個，不要用「；」或「／」串 3 個以上話題。可以帶第二個熱點關鍵詞。
+4. 具體人名＋具體事件＋問號或反差；熱門人名放前面。
+5. 可用的句型：強1 縮圖三行階梯（人名或事件→定性或延伸→情緒結論、後果或問句）；強2 兩行字條（事件→問句、結論或「誰該警惕」）；強3 「誰…？」收尾（誰先出事？誰還能〇〇？下一個是誰？）；強4 「〇〇壓不住了／防不住了？」；強5 「背叛〇〇的下場」＋硬動作；強6 兩個人物衝突或得失並列。也可以把答案藏成懸念（名單、年份、數字、民調）。單一樣本的句型請標「單一樣本」。
+6. 不要用「藏玄機」「有玄機」「最新講話」；不要收在「衝擊美中關係」這種國際大詞，改成具體結論；不要純解說句；不要只停在「發生了什麼」，往下寫一層（誰還能…、利害、情緒）。
+7. ${I.live==='done'?'直播已結束：縮圖字不可有 LIVE 或直播。':I.live==='live'?'直播中：可以標直播，但提醒直播結束後要拿掉。':'不要在縮圖寫 LIVE 或直播。'}人名用字照輸入，不要改字（例：李干傑的干不可改成幹）。
+8. 標題照這個頻道的格式（看下面的近期爆款標題，例如結尾固定的節目名）。
+
+數據（這組頻道近半年，有這個寫法的爆款率 ÷ 沒有的）：
+寫法：${lifts}
+題材：${tops}
+
+這個頻道近期的爆款（學格式和語氣）：
+${mine}
+
+相似話題的爆款（只看結構，不要照抄內容）：
+${sims}
+
+只回 JSON，不要任何其他文字：
+{"cands":[{"angle":"一句話切角","audience":"老觀眾或新觀眾","title":"完整標題","thumb":["第1行","第2行"],"big":2,"pattern":"強3","why":"一句話理由"}]}`}
+const ty2=t=>t==='s'?'Shorts':'長片';
+function ringSm(score){const C=2*Math.PI*44,col=score>=75?'var(--good)':score>=50?'var(--warn)':'var(--bad)';
+ return `<div class="ring sm"><svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" cx="52" cy="52" r="44" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-score/100)}" style="stroke:${col}"/></svg><b>${score}</b></div>`}
+let GEN=[];
+function renderGen(cands,src){
+ const I=genInput();
+ GEN=cands.map(o=>{const thumb=(Array.isArray(o.thumb)?o.thumb:String(o.thumb||'').split(/\n|／/)).map(s=>String(s).trim()).filter(Boolean).slice(0,3);const s=scoreOne(String(o.title||''),thumb.join('\n'),I.c,I.ty);return{...o,thumb,s}}).filter(o=>o.s&&o.title).sort((a,b)=>b.s.score-a.s.score);
+ const orig=(I.ot||I.oh)?scoreOne(I.ot,I.oh,I.c,I.ty):null;
+ $('gOrig').innerHTML=orig?`<div class="orig"><span>原稿</span><b>${orig.score}</b><span class="small">分</span>${GEN.length?`<span>→ 建議最高</span><b>${GEN[0].s.score}</b><span class="small">分（${GEN[0].s.score>orig.score?'+'+(GEN[0].s.score-orig.score):'差不多'}）</span>`:''}<span class="small">${esc(orig.why.filter(w=>w.v<0).slice(0,2).map(w=>w.txt.split('：')[0]).join('；'))}</span></div>`:'';
+ $('gOut').innerHTML=GEN.length?GEN.map((o,i)=>{const big=Math.min(o.thumb.length,Math.max(1,+o.big||o.thumb.length));const neg=o.s.why.filter(w=>w.v<0).slice(0,2);
+  return `<div class="card gc lift${i===0?' top':''}" style="--d:${i}"><div class="gh"><span class="rank">${i+1}</span><span class="tg p">${esc(o.pattern||'未套用')}</span><span class="tg">${esc(o.audience||o.aud||'')}</span><span class="ms">${ringSm(o.s.score)}</span></div>
+  <div class="gt">${esc(o.title)}</div>
+  <div class="mock" aria-label="縮圖字預覽">${o.thumb.map((l,j)=>`<span class="${j+1===big?'big':''}">${esc(l)}</span>`).join('')}<em>縮圖字預覽</em></div>
+  <p class="why2"><b style="color:var(--ink)">${esc(o.angle||'')}</b>${o.why?'：'+esc(o.why):''}</p>
+  ${neg.length?`<div class="chk">${neg.map(w=>`<span class="m">${esc(w.txt.split('：')[0])}</span>`).join('')}</div>`:''}
+  <div class="acts"><button type="button" class="ghost" data-put="A" data-i="${i}">放進 A 版</button><button type="button" class="ghost" data-put="B" data-i="${i}">放進 B 版</button><button type="button" class="ghost" data-put="C" data-i="${i}">放進 C 版</button><button type="button" data-copy="${i}">複製</button></div></div>`}).join(''):'<div class="small gnote">沒有生成出結果，請多填一點話題內容或關鍵詞再試。</div>';
+ raf(()=>raf(()=>$('gOut').querySelectorAll('.fg').forEach(c=>c.style.strokeDashoffset=c.dataset.off)));
+ $('gNote').textContent=src==='ai'?`AI 寫了 ${GEN.length} 組，已照分數排序。分數是對照爆款規律的估計。`:`句型版是骨架，用詞請再潤飾。${SAMPLE?'想要更自然的寫法可按 AI 生成。':''}`;
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
+async function runAI(){
+ const I=genInput();if(!I.topic&&!I.ot){$('gNote').textContent='請先填這集的話題，或原本的標題。';return}
+ const s=SAMPLE||await SAMPLE_P;if(!s){$('gNote').textContent='這個網址用不了 AI，先用句型生成。';runRule();return}
+ const b=$('gAI');b.setAttribute('aria-busy','true');$('gNote').textContent='AI 正在寫，大約要 20–40 秒…';
+ try{let v;
+  try{v=await s.json(aiPrompt(I),{modelTier:'default'})}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e;const r=await s(aiPrompt(I),{modelTier:'default'});v=JSON.parse(String(r.text).replace(/^[^{]*/,'').replace(/[^}]*$/,''))}
+  const c=(v&&v.cands)||[];if(!c.length)throw{message:'empty'};renderGen(c,'ai')}
+ catch(e){$('gNote').textContent=e&&e.code==='rate_limited'?'AI 現在太忙，等一下再試，或先用句型生成。':e&&e.code==='not_granted'?'沒有開放 AI，先用句型生成。':'AI 這次沒寫成功，可以再按一次，或先用句型生成。'}
+ finally{b.removeAttribute('aria-busy')}}
+function runRule(){const I=genInput();if(!I.topic&&!I.ot&&!I.kw){$('gNote').textContent='請先填這集的話題、關鍵詞或原本的標題。';return}renderGen(ruleGen(I),'rule')}
+function initGen(){
+ $('gCh').innerHTML=$('sCh').innerHTML;
+ pills('gType','類型');pills('gLive','影片狀態');
+ try{const d=JSON.parse(localStorage.getItem('lab_gen')||'null');if(d){if(CH[d.c])$('gCh').value=d.c;for(const k of ['gTopic','gKw','gOT','gOH'])$(k).value=d[k]||'';if(d.ty)$('gType').value=d.ty;if(d.live)$('gLive').value=d.live}}catch(e){}
+ const save=()=>{try{localStorage.setItem('lab_gen',JSON.stringify({c:$('gCh').value,ty:$('gType').value,live:$('gLive').value,gTopic:$('gTopic').value,gKw:$('gKw').value,gOT:$('gOT').value,gOH:$('gOH').value}))}catch(e){}};
+ ['gTopic','gKw','gOT','gOH'].forEach(k=>$(k).addEventListener('input',save));['gCh','gType','gLive'].forEach(k=>$(k).addEventListener('change',save));
+ $('gAI').onclick=runAI;$('gRule').onclick=runRule;
+ $('gEx').onclick=()=>{$('gCh').value=$('sCh').options[0].value;$('gTopic').value='張又俠被查後，軍委只剩習近平和張升民。主持人認為習在清洗自己人，下一步可能輪到劉振立。';$('gKw').value='張又俠、張升民';$('gOT').value='習近平最新講話藏玄機；軍委人事；台海局勢全面解析';$('gOH').value='習近平最新講話藏玄機';save();runRule()};
+ $('gOut').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const o=GEN[+(b.dataset.i??b.dataset.copy)];if(!o)return;
+  if(b.dataset.put){const v=b.dataset.put;$('sCh').value=$('gCh').value;$('sType').value=$('gType').value;$('sType').dispatchEvent(new Event('change'));$('t'+v).value=o.title;$('h'+v).value=o.thumb.join('\n');renderScore();b.textContent='已放進 '+v+' 版';document.getElementById('score').scrollIntoView?.({behavior:RM?'auto':'smooth'})}
+  else{const ok=await copyText(o.title+'\n\n縮圖字：\n'+o.thumb.join('\n'));b.textContent=ok?'已複製':'請手動複製'}});
+ const mode=$('gMode');
+ SAMPLE_P=(window.claude&&typeof window.claude.use==='function')?Promise.race([window.claude.use('sample').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),20000))]):Promise.resolve(null);
+ SAMPLE_P.then(s=>{SAMPLE=s;if(s){mode.className='pill ok';mode.innerHTML='<i class="dot"></i>AI 可用'}else{mode.className='pill off';mode.innerHTML='<i class="dot"></i>這個網址用句型生成';$('gAI').hidden=true;$('gRule').className=''}});
+}
 async function start(){
  try{
   [M,ROWS]=await Promise.all([getJSON('data/meta.json'),getJSON('data/rows.json')]);
@@ -625,7 +807,7 @@ async function start(){
  $('pbar').style.width='100%';
  $('loading').remove();document.querySelectorAll('section').forEach(s=>{if(s.id!=='internal')s.hidden=false});
  hero(ok);
- keyCards();renderPatterns();renderInternal();compList();renderScore();
+ initGen();keyCards();renderPatterns();renderInternal();compList();renderScore();
  let tm;const deb=()=>{clearTimeout(tm);tm=setTimeout(renderScore,250)};
  ['sCh','sType','sConv'].forEach(i=>$(i).addEventListener('change',renderScore));
  for(const v of 'ABC'){$('t'+v).addEventListener('input',deb);$('h'+v).addEventListener('input',deb)}
