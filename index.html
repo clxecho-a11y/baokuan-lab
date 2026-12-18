@@ -189,6 +189,8 @@ input[type=text]{appearance:none;background:var(--soft);border:0;border-radius:9
 #gAI[aria-busy=true],#gRule[aria-busy=true]{opacity:.75;pointer-events:none}
 .gens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;margin-top:16px}
 .gc{display:grid;gap:10px;align-content:start;border-radius:26px}
+.gens.stale{opacity:.45;transition:opacity .3s}
+#gNote button{min-height:34px;padding:5px 12px;font-size:13px;margin-left:6px}
 .gc.top{background:var(--mint)}
 .gh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .gh .rank{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:600;font-size:14px}
@@ -857,7 +859,7 @@ ${sims}
 const ty2=t=>t==='s'?'Shorts':'長片';
 function ringSm(score){const C=2*Math.PI*44,col=score>=75?'var(--good)':score>=50?'var(--warn)':'var(--bad)';
  return `<div class="ring sm"><svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" cx="52" cy="52" r="44" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-score/100)}" style="stroke:${col}"/></svg><b>${score}</b></div>`}
-let GEN=[];
+let GEN=[],LASTMODE=null;
 function renderGen(cands,src){
  const I=genInput();
  GEN=cands.map(o=>{const thumb=(Array.isArray(o.thumb)?o.thumb:String(o.thumb||'').split(/\n|／/)).map(s=>String(s).trim()).filter(Boolean).slice(0,3);const s=scoreOne(String(o.title||''),thumb.join('\n'),I.c,I.ty,I.live);return{...o,thumb,s}}).filter(o=>o.s&&o.title).sort((a,b)=>b.s.score-a.s.score);{const sp=GEN.filter(o=>o.sp).slice(0,2);GEN=sp.concat(GEN.filter(o=>!sp.includes(o)))}
@@ -886,17 +888,19 @@ async function runAI(){
    try{const fix=await s.json(`下面幾組 YouTube 標題和縮圖字裡，縮圖和標題有重複的字句。請只改寫縮圖字，讓縮圖每一行都不和標題有連續 4 個字以上相同（人名可以保留），改寫成標題沒寫的另一個重點，行數和字數照原本，繁體中文，頻道是「${CH[I.c].name}」。只回 JSON：{"fix":[{"i":編號,"thumb":["第1行","第2行"]}]}
 ${bad.map(x=>`編號 ${x.i}｜標題：${x.o.title}｜縮圖：${(x.o.thumb||[]).join('／')}｜重複：${x.d.join('、')}`).join('\n')}`,{modelTier:'default'});
     for(const f of (fix&&fix.fix)||[]){if(c[f.i]&&Array.isArray(f.thumb)&&f.thumb.length)c[f.i].thumb=f.thumb}}catch(e){}}
-  renderGen(c,'ai')}
+  LASTMODE='ai';$('gOut').classList.remove('stale');renderGen(c,'ai')}
  catch(e){$('gNote').textContent=e&&e.code==='rate_limited'?'AI 現在太忙，等一下再試，或先用句型生成。':e&&e.code==='not_granted'?'沒有開放 AI，先用句型生成。':'AI 這次沒寫成功，可以再按一次，或先用句型生成。'}
  finally{b.removeAttribute('aria-busy')}}
-function runRule(){const I=genInput();if(!I.topic&&!I.ot&&!I.kw){$('gNote').textContent='請先填這集的話題、關鍵詞或原本的標題。';return}renderGen(ruleGen(I),'rule')}
+function runRule(auto){const I=genInput();if(!I.topic&&!I.ot&&!I.kw){$('gNote').textContent='請先填這集的話題、關鍵詞或原本的標題。';return}LASTMODE='rule';renderGen(ruleGen(I),'rule');if(auto)$('gNote').textContent=`已照「${CH[I.c].name}・${I.ty==='s'?'Shorts':'長片'}・${ST[I.live]}」自動重寫。`+$('gNote').textContent}
 function initGen(){
  $('gCh').innerHTML=$('sCh').innerHTML;
  pills('gType','類型');pills('gLive','影片狀態');
  try{const d=JSON.parse(localStorage.getItem('lab_gen')||'null');if(d){if(CH[d.c])$('gCh').value=d.c;for(const k of ['gTopic','gKw','gOT','gOH'])$(k).value=d[k]||'';if(d.ty)$('gType').value=d.ty;if(d.live)$('gLive').value=d.live}}catch(e){}
  const save=()=>{try{localStorage.setItem('lab_gen',JSON.stringify({c:$('gCh').value,ty:$('gType').value,live:$('gLive').value,gTopic:$('gTopic').value,gKw:$('gKw').value,gOT:$('gOT').value,gOH:$('gOH').value}))}catch(e){}};
  ['gTopic','gKw','gOT','gOH'].forEach(k=>$(k).addEventListener('input',save));['gCh','gType','gLive'].forEach(k=>$(k).addEventListener('change',save));
- $('gAI').onclick=runAI;['gCh','gType','gLive'].forEach(k=>$(k).addEventListener('change',renderStyle));renderStyle();$('gRule').onclick=runRule;
+ $('gAI').onclick=runAI;['gCh','gType','gLive'].forEach(k=>$(k).addEventListener('change',()=>{renderStyle();
+  if(LASTMODE==='rule'){runRule(true);const o=$('gOut');o.classList.remove('flash');void o.offsetWidth;o.classList.add('flash')}
+  else if(LASTMODE==='ai'){$('gOut').classList.add('stale');$('gNote').innerHTML='設定已改，下面還是舊的建議。<button type="button" class="ghost" id="gRedo">用 AI 照新設定重寫</button>';$('gRedo').onclick=runAI}}));renderStyle();$('gRule').onclick=runRule;
  $('gEx').onclick=()=>{$('gCh').value=$('sCh').options[0].value;$('gTopic').value='張又俠被查後，軍委只剩習近平和張升民。主持人認為習在清洗自己人，下一步可能輪到劉振立。';$('gKw').value='張又俠、張升民';$('gOT').value='習近平最新講話藏玄機；軍委人事；台海局勢全面解析';$('gOH').value='習近平最新講話藏玄機';save();runRule()};
  $('gOut').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const o=GEN[+(b.dataset.i??b.dataset.copy)];if(!o)return;
   if(b.dataset.put){const v=b.dataset.put;$('sCh').value=$('gCh').value;$('sType').value=$('gType').value;$('sLive').value=$('gLive').value;$('sLive').dispatchEvent(new Event('change'));$('sType').dispatchEvent(new Event('change'));$('t'+v).value=o.title;$('h'+v).value=o.thumb.join('\n');renderScore();b.textContent='已放進 '+v+' 版';document.getElementById('score').scrollIntoView?.({behavior:RM?'auto':'smooth'})}
