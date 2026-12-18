@@ -195,6 +195,7 @@ input[type=text]{appearance:none;background:var(--soft);border:0;border-radius:9
 .gc.top .gh .rank{background:var(--ink);color:var(--inv)}
 .gh .tg{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--mute)}
 .gh .tg.p{background:var(--lav);color:var(--ink)}
+.gh .tg.sp{background:var(--apri);color:var(--ink)}
 .gh .ms{margin-left:auto;display:flex;align-items:center;gap:6px}
 .ring.sm{width:52px;height:52px}.ring.sm circle{stroke-width:8}.ring.sm b{font-size:17px}
 .gt{font-size:16.5px;font-weight:500;line-height:1.45}
@@ -216,6 +217,9 @@ input[type=text]{appearance:none;background:var(--soft);border:0;border-radius:9
 .chk.sty span{background:var(--soft);color:var(--ink)}
 .sty-ex{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}
 .sty-ex p{margin:6px 2px 0}
+.mock span.live{font-size:11px;font-weight:700;letter-spacing:.08em;background:#e5484d;color:#fff;padding:2px 7px;border-radius:4px}
+.sty-st{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--lav);font-size:14px}
+.sty-st ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:color-mix(in srgb,var(--ink) 70%,transparent)}
 .mock.mini2{padding:10px 12px;gap:4px}.mock.mini2 span{font-size:13px}.mock.mini2 span.big{font-size:17px}
 
 /* gallery */
@@ -362,6 +366,7 @@ footer{padding:36px 0 10px;color:var(--mute);font-size:13px}
  <div class="frow">
   <div class="fl grow"><label class="flab" for="sCh">頻道</label><select id="sCh"></select></div>
   <div class="fl"><span class="flab">類型</span><select id="sType" hidden><option value="v">長片</option><option value="s">Shorts</option></select></div>
+  <div class="fl"><span class="flab">影片狀態</span><select id="sLive" hidden><option value="ord">普通長片</option><option value="live">直播中</option><option value="done">直播已結束</option><option value="clip">精華剪輯</option></select></div>
   <div class="fl"><span class="flab">簡體自動轉繁體</span><select id="sConv" hidden><option value="1">開</option><option value="0">關</option></select></div>
   <div class="fl" style="flex-direction:row;display:flex;gap:8px"><button id="sEx" type="button">載入範例</button><button id="sClr" class="ghost" type="button">清空</button></div>
  </div>
@@ -576,11 +581,15 @@ function hitsIdx(){if(!HITS)HITS=okRows().filter(r=>r.hit).map(r=>({r,b:bigr(r.f
 function chBase(c,t){const L=okRows().filter(r=>r.c==c&&r.t===t);return L.length>=20?L.filter(r=>r.hit).length/L.length:null}
 function thrFor(name){if(!INT)return null;const k=Object.keys(INT.thresh).find(k=>k.startsWith(name)||name.startsWith(k.split(/[ —-]/)[0]));return k?INT.thresh[k]:null}
 
-function scoreOne(title,thumb,c,ty){
+const ST={ord:'普通長片',live:'直播中',done:'直播已結束',clip:'精華剪輯'},STK={ord:'普通長片',live:'直播',done:'直播',clip:'精華版'};
+const RE_CLIP=/精華|選粹|選萃|話題選|剪輯/,RE_LIVE=/LIVE|live|Live|直播/;
+function statusOf(title){return RE_CLIP.test(title)?'clip':RE_LIVE.test(title)?'live':'ord'}
+function thrSFor(name,st){if(!INT||!INT.thrS)return null;const k=Object.keys(INT.thrS).find(k=>k.startsWith(name)||name.startsWith(k.split(/[ —-]/)[0]));const o=k&&INT.thrS[k][STK[st]];return o&&o.med?o:null}
+function scoreOne(title,thumb,c,ty,st){st=st||'ord';
  title=conv(title.trim());thumb=conv(thumb.trim());
  if(!title&&!thumb)return null;
  const g=CH[c].grp==='own'?'own':'comp',L=LIFT[g+ty];
- const f=TF.features(title||thumb),lines=thumb.split(/\n|／/).map(x=>x.trim()).filter(Boolean),tf=TF.features(lines.join('，'));
+ const f=TF.features(title||thumb),lines=thumb.split(/\n|／/).map(x=>x.trim()).filter(Boolean).filter(x=>!/^LIVE$/i.test(x)),tf=TF.features(lines.join('，'));
  const why=[];let sum=0;
  const add=(v,txt,src)=>{sum+=v;why.push({v,txt,src})};
  const W=k=>{const o=L[k];if(!o||!o.v||o.n<20)return 0;const w=Math.log(o.v)*o.n/(o.n+150);return Math.max(-.6,Math.min(.6,w))};
@@ -603,7 +612,8 @@ function scoreOne(title,thumb,c,ty){
  if(f.chain)add(-.25,'用；或／串了 3 個以上話題：只留一個主鉤子','紅線');
  if(bf.tired)add(-.2,'疲乏詞（藏玄機、最新講話）','紅線');
  if(f.intlEnd)add(-.12,'收在國際大詞：改成具體結論','紅線');
- if(/LIVE|直播/i.test(thumb))why.push({v:0,txt:'縮圖有 LIVE／直播：直播結束後要拿掉','src':'提醒'});
+ if(/LIVE|直播/i.test(thumb)){if(st==='live')why.push({v:0,txt:'縮圖有 LIVE：直播結束後要拿掉','src':'提醒'});else add(-.15,`縮圖有 LIVE／直播：${ST[st]}的影片要拿掉`,'紅線')}
+ if(st==='clip'&&f.chain)add(-.06,'精華剪輯只剪一段，標題更要只講一件事','規則');
  if(!lines.length)add(-.15,'沒有縮圖字：無字縮圖的爆款來自固定觀眾，不可複製','規則');
  else{const mainL=Math.max(...lines.map(l=>TF.hanLen(l)));if(mainL>14)add(-.08,`縮圖有一行 ${mainL} 字：主標要短，手機一眼看得懂`,'規則')}
  const dup=title?dupLines(title,lines):[];if(dup.length)add(-.14,`縮圖和標題重複「${dup[0]}」：縮圖要改寫成另一個重點`,'規則');
@@ -616,13 +626,14 @@ function scoreOne(title,thumb,c,ty){
  // similar hits
  const qb=bigr(TF.mainPart(title)+lines.join(''));
  const sims=hitsIdx().filter(x=>(g==='own'?x.r.grp==='own':x.r.grp!=='own')&&x.r.t===ty).map(x=>({r:x.r,s:jac(qb,x.b)+(x.r.c==c?.05:0)})).sort((a,b)=>b.s-a.s).slice(0,3).filter(x=>x.s>.06);
- return {score,prob,base,why,sims,thr:thrFor(CH[c].name)}
+ const ts=ty==='v'?thrSFor(CH[c].name,st):null;
+ return {score,prob,base,why,sims,thr:ts||thrFor(CH[c].name),thrLab:ts?STK[st]:''}
 }
 function renderScore(){
  const c=+$('sCh').value,ty=$('sType').value;const res={};
- for(const v of 'ABC'){const o=scoreOne($('t'+v).value,$('h'+v).value,c,ty);res[v]=o;const out=$('v'+v).querySelector('.out');
+ const st=$('sLive').value;for(const v of 'ABC'){const o=scoreOne($('t'+v).value,$('h'+v).value,c,ty,st);res[v]=o;const out=$('v'+v).querySelector('.out');
   if(!o){out.innerHTML='';out.dataset.on='';continue}
-  let band='';if(o.thr&&ty==='v'){const t=o.thr;band=o.score>=75?`點擊率估計：可能進前 25%（高於 ${t.p75}%）`:o.score>=50?`點擊率估計：中位數附近（${t.med}%–${t.p75}%）`:`點擊率估計：可能低於中位數（${t.med}%）`}
+  let band='';if(o.thr&&ty==='v'){const t=o.thr;const lb=o.thrLab?`（${o.thrLab}門檻）`:'';band=o.score>=75?`點擊率估計${lb}：可能進前 25%（高於 ${t.p75}%）`:o.score>=50?`點擊率估計${lb}：中位數附近（${t.med}%–${t.p75}%）`:`點擊率估計${lb}：可能低於中位數（${t.med}%）`}
   const lvl=o.score>=75?'爆款潛力高':o.score>=50?'中等':'偏弱',cls=o.score>=75?'hi':o.score>=50?'md':'lo';
   const C=2*Math.PI*44,col=o.score>=75?'var(--good)':o.score>=50?'var(--warn)':'var(--bad)';
   if(!out.dataset.on){out.innerHTML=`<div class="res"><div class="ring"><svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" cx="52" cy="52" r="44" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><b class="sc">0</b></div><div class="rt"></div></div><div class="det"></div>`;out.dataset.on='1'}
@@ -634,7 +645,7 @@ function renderScore(){
   ${o.sims.length?`<div class="sim" style="margin-top:10px">相似的爆款：${o.sims.map(x=>`<a href="https://www.youtube.com/watch?v=${esc(x.r.id)}" target="_blank" rel="noopener">${esc(CH[x.r.c].name)} · ${x.r.mult.toFixed(1)}× · ${esc(x.r.f.mainText)}</a>`).join('')}</div>`:''}`}
  const sc=Object.entries(res).filter(([k,o])=>o);const mx=Math.max(...sc.map(([k,o])=>o.score));
  for(const v of 'ABC')$('v'+v).classList.toggle('best',sc.length>1&&res[v]&&res[v].score===mx);
- try{localStorage.setItem('lab_draft',JSON.stringify({c,ty,conv:$('sConv').value,...Object.fromEntries([...'ABC'].flatMap(v=>[['t'+v,$('t'+v).value],['h'+v,$('h'+v).value]]))}))}catch(e){}
+ try{localStorage.setItem('lab_draft',JSON.stringify({c,ty,st,conv:$('sConv').value,...Object.fromEntries([...'ABC'].flatMap(v=>[['t'+v,$('t'+v).value],['h'+v,$('h'+v).value]]))}))}catch(e){}
 }
 
 // ---------- internal ----------
@@ -654,7 +665,7 @@ function compList(){
  $('compList').innerHTML=Object.entries(own).map(([o,L])=>`<p><b>${esc(o)}</b>：${L.map(c=>esc(c.name)+(c.grp==='net'?'（新聞台）':'')+`<span class="n"> ${cnt[c.i]||0}</span>`).join('、')}</p>`).join('')+'<p>數字＝抓到的影片數。crowdlens 在競品表上但找不到對應頻道；mrshen 和公子沈是同一個頻道，只算一次；大型新聞台另外分組，不和評論頻道混算。</p>';
 }
 
-function restore(){try{const d=JSON.parse(localStorage.getItem('lab_draft')||'null');if(!d)return;if(d.c!=null&&CH[d.c])$('sCh').value=d.c;if(d.conv)$('sConv').value=d.conv;if(d.ty)$('sType').value=d.ty;for(const v of 'ABC'){$('t'+v).value=d['t'+v]||'';$('h'+v).value=d['h'+v]||''}}catch(e){}
+function restore(){try{const d=JSON.parse(localStorage.getItem('lab_draft')||'null');if(!d)return;if(d.c!=null&&CH[d.c])$('sCh').value=d.c;if(d.conv)$('sConv').value=d.conv;if(d.ty)$('sType').value=d.ty;if(d.st)$('sLive').value=d.st;for(const v of 'ABC'){$('t'+v).value=d['t'+v]||'';$('h'+v).value=d['h'+v]||''}}catch(e){}
  try{const f=JSON.parse(localStorage.getItem('lab_filters')||'null');if(f){for(const k in f)if($(k)){if(k==='fCh')fillCh();$(k).value=f[k]}}}catch(e){}}
 function saveF(){try{localStorage.setItem('lab_filters',JSON.stringify(Object.fromEntries(['fGrp','fCh','fType','fDays','fTopic','fMin','fQ'].map(k=>[k,$(k).value]))))}catch(e){}}
 
@@ -681,7 +692,12 @@ try{const t=localStorage.getItem('lab_theme');if(t)document.documentElement.data
 
 // ---------- generator ----------
 function etToday(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;return{y:g('year'),m:g('month'),d:g('day')}}
-function fillDate(sample){const T=etToday();const m=sample.match(/(\d{1,4})([.\/-])(\d{1,2})\2(\d{2,4})/);if(!m)return sample;
+function fillDate(sample){const T=etToday();
+ if(!/(\d{1,4})([.\/-])(\d{1,2})\2(\d{2,4})/.test(sample)){
+  if(/\d{8}/.test(sample)){const m=sample.match(/\d{8}/)[0];return sample.replace(m,/^20/.test(m)?T.y+T.m+T.d:T.m+T.d+T.y)}
+  const m2=sample.match(/(\d{1,2})([.\/])(\d{1,2})/);if(m2)return sample.replace(m2[0],String(+T.m)+m2[2]+String(+T.d));return sample}
+ return fillDate3(sample)}
+function fillDate3(sample){const T=etToday();const m=sample.match(/(\d{1,4})([.\/-])(\d{1,2})\2(\d{2,4})/);if(!m)return sample;
  const [all,a,sep,b,c]=m;let out;const pad=(x,ref)=>ref.length>=2&&x.length<2?'0'+x:(ref.length<2?String(+x):x);
  if(a.length===4)out=T.y+sep+pad(T.m,b)+sep+pad(T.d,c);else out=pad(T.m,a)+sep+pad(T.d,b)+sep+(c.length===2?T.y.slice(2):T.y);
  return sample.replace(all,out)}
@@ -701,9 +717,23 @@ function styleOf(c,ty){const key=c+ty;if(STY[key])return STY[key];
  const compHits=okRows().filter(r=>comps.includes(r.c)&&r.t===ty&&r.hit).sort((a,b)=>b.mult-a.mult).slice(0,6);
  return STY[key]={name:ch.name,suffix,recentTitles:recent.slice(0,6).map(r=>r.title),lenMed,q:share('q'),ex:share('ex'),name1:share('nameFirst'),
   thumbN:nl.length?nl[Math.floor(nl.length/2)]:2,thumbLen:ll.length?ll[Math.floor(ll.length/2)]:10,thumbs:th.slice(0,8),hits,decs,compHits,compNames:comps.map(i=>CH[i].name),thr:thrFor(ch.name)}}
-function renderStyle(){const c=+$('gCh').value,ty=$('gType').value;const S=styleOf(c,ty);
+const STS={};
+function statusStyle(c,ty,st){const key=c+ty+st;if(STS[key])return STS[key];
+ const want=st==='done'?'live':st;const R=V.filter(r=>r.c==c&&r.t===ty&&statusOf(r.title)===want).sort((a,b)=>(a.age??999)-(b.age??999));
+ const kw=want==='clip'?RE_CLIP:want==='live'?RE_LIVE:null;let tag='',sep='｜';
+ if(kw&&R.length){const cnt={},raw={},sp={};const D=/\d{1,4}[.\/-]\d{1,2}(?:[.\/-]\d{2,4})?|\d{8}/;
+  for(const r of R.slice(0,80)){const cands=[...(r.title.match(/[【（(\[][^】）)\]]{1,18}[】）)\]]/g)||[]),...(r.title.match(/#\S+\s*精華版?\s*[\d.\/-]*/g)||[]),...(r.title.match(/[^｜|#\s]{0,8}\s*live[！!]?\s*[\d.\/-]*/gi)||[]),...(r.title.match(/直播[：:]/g)||[])].filter(x=>kw.test(x));
+   for(const x of cands){const k=x.trim().replace(D,'{d}');cnt[k]=(cnt[k]||0)+1;raw[k]=raw[k]||x.trim();const i=r.title.indexOf(x);const pre=i>0?r.title[i-1]:'';sp[k]=sp[k]||pre}}
+  const b=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(b&&b[1]>=Math.max(2,Math.min(R.length,80)*.15)){tag=fillDate(raw[b[0]]);sep=/[｜|；;，,\s]/.test(sp[b[0]])?sp[b[0]]:(/^[【（(\[]/.test(tag)?'':'｜')}}
+ const hits=R.filter(r=>r.ok&&r.hit).sort((a,b)=>b.mult-a.mult);
+ const ex=(hits.length?hits:R).slice(0,4).map(r=>r.title);
+ return STS[key]={n:R.length,tag,sep,ex,thr:ty==='v'?thrSFor(CH[c].name,st):null}}
+function stNote(st,Z){const t=Z.tag?`這個頻道${st==='clip'?'精華版':'直播'}標題常用「${Z.tag}」`:(st==='ord'?'':`這個頻道${st==='clip'?'精華版':'直播'}標題沒有固定標法`);
+ return ({ord:'照普通長片格式，縮圖不寫 LIVE。',live:'縮圖加 LIVE 標記，直播結束後要拿掉；標題強調現在正在發生。',done:'縮圖拿掉 LIVE 和「直播」，標題寫已發生的結果和下一步。',clip:'從直播剪最熱的一段，只講一件事，可用「嘉賓：一句大問題」開頭。'})[st]+(t?t+'。':'')+(Z.n?`（近半年有 ${Z.n} 支${st==='ord'?'普通長片':st==='clip'?'精華':'直播'}）`:'')}
+function renderStyle(){const c=+$('gCh').value,ty=$('gType').value,st=$('gLive').value;const S=styleOf(c,ty),Z=statusStyle(c,ty,st);
  $('gStyle').innerHTML=`<div class="sty-h"><h3>${esc(S.name)}${ty==='s'?' Shorts':' 長片'}的平常風格</h3><span class="small">生成時會照這個走</span></div>
- <div class="chk sty">${[`標題約 ${S.lenMed} 字`,S.suffix?`結尾格式：｜${S.suffix}`:'沒有固定結尾格式',`${Math.round(S.q*100)}% 用問號`,`${Math.round(S.name1*100)}% 人名放最前`,`縮圖常見 ${S.thumbN} 行、每行約 ${S.thumbLen} 字`].map(t=>`<span>${esc(t)}</span>`).join('')}${S.thr&&ty==='v'?`<span>點擊率中位數 ${S.thr.med}%、前 25% 門檻 ${S.thr.p75}%</span>`:''}</div>
+ <div class="chk sty">${[`標題約 ${S.lenMed} 字`,S.suffix?`結尾格式：｜${S.suffix}`:'沒有固定結尾格式',`${Math.round(S.q*100)}% 用問號`,`${Math.round(S.name1*100)}% 人名放最前`,`縮圖常見 ${S.thumbN} 行、每行約 ${S.thumbLen} 字`].map(t=>`<span>${esc(t)}</span>`).join('')}${(Z.thr||S.thr)&&ty==='v'?`<span>${Z.thr?STK[st]:'全部長片'}點擊率中位數 ${(Z.thr||S.thr).med}%、前 25% 門檻 ${(Z.thr||S.thr).p75}%</span>`:''}</div>
+ <div class="sty-st"><b>${ST[st]}</b>：${esc(stNote(st,Z))}${Z.ex.length?`<ul>${Z.ex.slice(0,2).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>
  ${S.thumbs.length?`<div class="sty-ex">${S.thumbs.slice(0,3).map(x=>`<div><div class="mock mini2">${x.lines.map((l,j)=>`<span class="${j===x.lines.length-1?'big':''}">${esc(l)}</span>`).join('')}</div><p class="small">${esc(x.r.f.mainText)} <b style="color:var(--ink)">${x.r.mult.toFixed(1)}×</b></p></div>`).join('')}</div>`:''}`}
 
 const HARDW=TF.HARD,CONFW=TF.CONFLICT;
@@ -714,7 +744,7 @@ function chSuffix(c){const L=V.filter(r=>r.c==c).map(r=>r.title.split(/[｜|]/))
 function cut(s,n){s=String(s||'').trim();if(TF.hanLen(s)<=n)return s;let o='',k=0;for(const ch of s){if(/[\u3400-\u9fffA-Za-z0-9]/.test(ch))k++;if(k>n)break;o+=ch}return o}
 function genInput(){return{c:+$('gCh').value,ty:$('gType').value,live:$('gLive').value,topic:conv($('gTopic').value.trim()),kw:conv($('gKw').value.trim()),ot:conv($('gOT').value.trim()),oh:conv($('gOH').value.trim())}}
 function ruleGen(I){
- const S=styleOf(I.c,I.ty);
+ const S=styleOf(I.c,I.ty),Z=statusStyle(I.c,I.ty,I.live),st=I.live;
  const text=TF.norm([I.topic,I.kw,I.ot,I.oh].join('，'));
  const kws=I.kw.split(/[、,，\s]+/).map(s=>s.trim()).filter(s=>TF.hanLen(s)>=2);
  const fn=TF.features(text).names;
@@ -731,7 +761,7 @@ function ruleGen(I){
  const QH=mil?['軍權落誰手？','誰先出事？','下一個是誰？']:party?['誰先出事？','下一個是誰？','誰還能自保？']:['背後是誰？','誰在說謊？','結局難料？'];
  const L=Math.max(8,Math.min(12,S.thumbLen+2));const three=S.thumbN>=3;
  const short=s=>{s=String(s||'').trim();if(!s||TF.hanLen(s)<=L)return s;let o='';for(const p of s.split(/(?<=[，、和與的了在])/)){if(TF.hanLen(o+p)>L)break;o+=p}o=o.replace(/[，、和與的在]$/,'');return TF.hanLen(o)>=3?o:''};
- const out=[];const P=(pattern,angle,aud,title,thumb)=>{thumb=thumb.filter(Boolean).map(short).filter(Boolean);if(title&&thumb.length>=2)out.push({pattern,angle,aud,title,thumb,big:thumb.length})};
+ const out=[];const P=(pattern,angle,aud,title,thumb,sp)=>{thumb=thumb.filter(Boolean).map(short).filter(Boolean);if(title&&thumb.length>=2)out.push({pattern,angle,aud,title,thumb,big:thumb.length,sp:!!sp})};
  if(ev)P('強3','停在事件太淺，往下問一層「誰」','新觀眾',`${ev}${c2?'，'+c2:''}，${QT[0]}`,three?[A||hot,hw?hw+'之後':'局勢急轉',QH[1]]:[hw&&A?A+'倒台':hot+'出事',QH[1]]);
  if(A)P('強3','人名放最前，問誰還能撐住','新觀眾',`${A}${hw||'出事'}後，${c2||'局勢急轉'}，${QT[1]}`,three?[A,c3||c2||'局勢急轉',QH[2]]:[`${A}${hw?'倒了':'出事'}`,QH[2]]);
  if(A&&(c2||c3))P('強1','三行階梯：人名→定性→結論','老觀眾',`${ev}！${c3||c2}？`,[A,c2&&c3?c2:'內幕曝光',QH[0]]);
@@ -739,19 +769,32 @@ function ruleGen(I){
  if(party&&/抗議|封殺|審查|瞞|壓|民怨|維權|示威|封控|曝光/.test(text)&&cl[0])P('強4','控制失效：壓不住了','新觀眾',`${cut(cl[0],16)}，${c2||'消息封不住'}`,[hot||'消息',`中共壓不住了？`]);
  if(A&&B&&cw)P('強6','兩個人物對衝','新觀眾',`${A}和${B}${cw}，${c2||QT[0]}`,[`${A}vs${B}`,'誰先倒？']);
  if(A&&hw)P('傳聞問句','沒證實的說法用問句','新觀眾',`傳${A}${hw}？${c2||'官方至今沒回應'}`,[`${A}危了？`,c3||QH[0]]);
+ const guest=kws.find(k=>!TF.NAMES.includes(k)&&TF.hanLen(k)<=4&&k!==A);
+ if(st==='live'){if(ev)P('單一樣本','直播中：強調正在發生，引觀眾進來','新觀眾',`${ev}最新進展！${c2||QT[2]}`,[hot?hot+'最新':'最新進展',QH[2]],1);}
+ if(st==='done'){if(ev)P('強2','直播已結束：寫已發生的結果和下一步','老觀眾',`${ev}之後，${c2?c2+'，':''}${QT[2]}`,['完整版',QH[0]],1);if(A)P('強3','直播已結束：結果出來了，問下一步','新觀眾',`${A}${hw||'出事'}已成定局，${QT[1]}`,[`${A}${hw?'倒台後':'之後'}`,QH[2]],1);}
+ if(st==='clip'){if(guest&&(c2||ev))P('單一樣本','精華：嘉賓開頭＋一句大問題','新觀眾',`${guest}：${c2||ev}？`,[A||hot,QH[2]],1);if(ev&&A)P('強2','精華只剪最熱一段，只講一件事','新觀眾',`${A}${hw||'出事'}真相，${QT[0]}`,[hw?A+'危了？':A,QH[1]],1);}
  if(I.ot){const TW=/藏玄機|有玄機|最新講話/g;const f=TF.features(I.ot);let t=TF.mainPart(I.ot).replace(TW,'').trim();if(f.chain)t=t.split(/[；;／/]/)[0].trim();
   if(TF.hanLen(t)<8)t=(ev||t)+(c2?'，'+c2:'');t=t.replace(/^[，：]+|[，：]+$/g,'');
   P('修正原稿','原稿拿掉紅線、只留一個主鉤子','老觀眾',t+(/[？?！!]$/.test(t)?'':'？'),[hot||A||cut(t,6),QH[0]])}
  // channel format, then drop any pair whose thumb repeats the title
- out.forEach(o=>{if(S.suffix&&!o.title.includes(S.suffix))o.title+='｜'+S.suffix});
- const seen=new Set();return out.filter(o=>{if(seen.has(o.title))return false;seen.add(o.title);return !dupLines(o.title,o.thumb).length})}
+ const strip=s=>s.replace(/LIVE|live|直播中?/g,'').replace(/^[\s｜]+|[\s｜]+$/g,'');
+ out.forEach(o=>{
+  if(st!=='live')o.thumb=o.thumb.map(strip).filter(Boolean);
+  if(st==='clip')o.title=o.title.replace(/[，,][^，,]*[，,]([^，,]*？)$/,'，$1');
+  if(st==='live'&&o.thumb[0]!=='LIVE'){o.thumb=['LIVE',...o.thumb].slice(0,4);o.big=o.thumb.length}
+  const suf=S.suffix&&statusOf(S.suffix)!=='ord'&&st==='ord'?'':S.suffix;
+  if(Z.tag&&st!=='ord'&&!o.title.includes(Z.tag))o.title+=(Z.sep||'')+Z.tag;
+  if(suf&&!o.title.includes(suf)&&!(Z.tag&&Z.tag.includes(suf)))o.title+='｜'+suf;
+  if(st==='live')o.angle=(o.angle||'')+'（直播結束後縮圖要拿掉 LIVE）';
+ });
+ const seen=new Set();return out.filter(o=>{if(seen.has(o.title))return false;seen.add(o.title);return !dupLines(o.title,o.thumb.filter(l=>l!=='LIVE')).length})}
 function aiPrompt(I){
  const ch=CH[I.c],g=ch.grp==='own'?'own':'comp',L=LIFT[g+I.ty],S=styleOf(I.c,I.ty);
  const lifts=LIFTK.map(k=>({k,...L[k]})).filter(x=>x.v&&x.n>=20).sort((a,b)=>b.v-a.v).map(x=>`${LBL[x.k]} ${x.v.toFixed(2)} 倍`).join('、');
  const tops=TOPICS.map(t=>({t,...L['T:'+t]})).filter(x=>x.v&&x.n>=15).sort((a,b)=>b.v-a.v).map(x=>`${x.t} ${x.v.toFixed(2)} 倍`).join('、');
  const qb=bigr(I.topic+I.kw+I.ot+I.oh);
  const sims=hitsIdx().filter(x=>(g==='own'?x.r.grp==='own':x.r.grp!=='own')&&x.r.t===I.ty&&x.r.c!=I.c).map(x=>({r:x.r,s:jac(qb,x.b)})).sort((a,b)=>b.s-a.s).slice(0,6).map(x=>`- ${x.r.f.mainText}（${CH[x.r.c].name}，${x.r.mult.toFixed(1)} 倍）`+(M.thumb[x.r.id]?`（縮圖字：${M.thumb[x.r.id].txt}）`:'')).join('\n');
- const lv={ord:'普通長片',live:'直播中',done:'直播已結束',clip:'精華剪輯'}[I.live];
+ const lv=ST[I.live];const ZS=statusStyle(I.c,I.ty,I.live);
  const fmt=S.recentTitles.map(t=>'- '+t).join('\n');
  const thumbs=S.thumbs.map(x=>`- 縮圖字：${x.lines.join('／')}　標題：${x.r.f.mainText}（${x.r.mult.toFixed(1)} 倍）`).join('\n')||'（沒有收集到這個頻道的縮圖字）';
  const hits=S.hits.map(r=>`- ${r.title}（${r.mult.toFixed(1)} 倍）`).join('\n')||'（沒有）';
@@ -775,7 +818,7 @@ function aiPrompt(I){
 4. 具體人名＋具體事件＋問號或反差，熱門人名放前面；具體細節勝過抽象概念，衝突或受害細節勝過平鋪直敘。
 5. 較強句型：強1 縮圖三行階梯（人名或事件→定性或延伸→情緒結論、後果或問句，最後一行突出）；強2 兩行字條（事件→問句、結論或「誰該警惕」）；強3 「誰…？」收尾（誰先出事？誰還能〇〇？下一個是誰？）；強4 「〇〇壓不住了／防不住了？」；強5 「背叛〇〇的下場」＋硬動作；強6 兩個人物衝突或得失並列。單一樣本（只當方向，要標「單一樣本」）：結果已定＋情緒問句；「不是 A，是 B！？」；「年份＋X 類人最需要警惕」；人名大字＋一句懸念；數字開頭；「XX不演了！」＋年份；先否定再問「誰最…」再丟出可揭曉的東西。也可以把答案藏成懸念（名單、年份、數字、民調）。
 6. 不要用「藏玄機」「有玄機」「最新講話」；不要收在「衝擊美中關係」這種國際大詞，改成具體結論；不要純解說句；不要只停在「發生了什麼」，往下寫一層（誰還能…、利害、情緒）。
-7. ${I.live==='done'?'直播已結束：縮圖字不可有 LIVE 或直播。':I.live==='live'?'直播中：可以標直播，但提醒直播結束後要拿掉。':'縮圖不要寫 LIVE 或直播。'}人名用字照輸入，不要改字（例：李干傑的干不可改成幹）。
+7. 影片狀態是「${lv}」，寫法要照這個狀態：${({ord:'普通長片：照頻道普通長片的格式，縮圖和標題都不寫 LIVE 或直播。',live:'直播中：縮圖第 1 行放「LIVE」小標，強調正在發生、引觀眾進直播間（可用「最新」「現在」），標題照頻道的直播標法；在 why 裡提醒直播結束後縮圖要拿掉 LIVE。',done:'直播已結束：縮圖和縮圖字一律不可有 LIVE、直播、直播中；把正在發生改寫成已發生的結果和下一步，標題照頻道的直播影片格式。',clip:'精華剪輯：從直播裡挑最熱的一段，只講一件事；照頻道精華版的標法；可用「嘉賓名：一句大問題？」開頭；縮圖聚焦一個結論，不寫 LIVE。'})[I.live]}${ZS.tag?`這個頻道${I.live==='clip'?'精華版':'直播'}標題常用「${ZS.tag}」，請照用。`:''}人名用字照輸入，不要改字（例：李干傑的干不可改成幹）。
 
 這個頻道的風格（一定要照著寫）：
 - 標題長度大約 ${S.lenMed} 字（不含節目名和日期）；${Math.round(S.q*100)}% 用問號，${Math.round(S.ex*100)}% 用驚嘆號，${Math.round(S.name1*100)}% 把人名放最前面。
@@ -785,6 +828,10 @@ ${S.thr&&I.ty==='v'?`- 點擊率參考：中位數 ${S.thr.med}%，前 25% 門�
 
 近期標題（學格式）：
 ${fmt}
+${ZS.ex.length?`
+這個頻道「${I.live==='ord'?'普通長片':I.live==='clip'?'精華':'直播'}」的標題例子（照這個狀態的格式寫）：
+${ZS.ex.map(t=>'- '+t).join('\n')}`:''}${ZS.thr?`
+這個狀態的點擊率參考：中位數 ${ZS.thr.med}%，前 25% 門檻 ${ZS.thr.p75}%。`:''}
 
 這個頻道的爆款縮圖字和標題（學縮圖風格）：
 ${thumbs}
@@ -813,15 +860,15 @@ function ringSm(score){const C=2*Math.PI*44,col=score>=75?'var(--good)':score>=5
 let GEN=[];
 function renderGen(cands,src){
  const I=genInput();
- GEN=cands.map(o=>{const thumb=(Array.isArray(o.thumb)?o.thumb:String(o.thumb||'').split(/\n|／/)).map(s=>String(s).trim()).filter(Boolean).slice(0,3);const s=scoreOne(String(o.title||''),thumb.join('\n'),I.c,I.ty);return{...o,thumb,s}}).filter(o=>o.s&&o.title).sort((a,b)=>b.s.score-a.s.score);
- const orig=(I.ot||I.oh)?scoreOne(I.ot,I.oh,I.c,I.ty):null;
+ GEN=cands.map(o=>{const thumb=(Array.isArray(o.thumb)?o.thumb:String(o.thumb||'').split(/\n|／/)).map(s=>String(s).trim()).filter(Boolean).slice(0,3);const s=scoreOne(String(o.title||''),thumb.join('\n'),I.c,I.ty,I.live);return{...o,thumb,s}}).filter(o=>o.s&&o.title).sort((a,b)=>b.s.score-a.s.score);{const sp=GEN.filter(o=>o.sp).slice(0,2);GEN=sp.concat(GEN.filter(o=>!sp.includes(o)))}
+ const orig=(I.ot||I.oh)?scoreOne(I.ot,I.oh,I.c,I.ty,I.live):null;
  $('gOrig').innerHTML=orig?`<div class="orig"><span>原稿</span><b>${orig.score}</b><span class="small">分</span>${GEN.length?`<span>→ 建議最高</span><b>${GEN[0].s.score}</b><span class="small">分（${GEN[0].s.score>orig.score?'+'+(GEN[0].s.score-orig.score):'差不多'}）</span>`:''}<span class="small">${esc(orig.why.filter(w=>w.v<0).slice(0,2).map(w=>w.txt.split('：')[0]).join('；'))}</span></div>`:'';
- $('gOut').innerHTML=GEN.length?GEN.map((o,i)=>{const big=Math.min(o.thumb.length,Math.max(1,+o.big||o.thumb.length));const neg=o.s.why.filter(w=>w.v<0).slice(0,3);
-  return `<div class="card gc lift${i===0?' top':''}" style="--d:${i}"><div class="gh"><span class="rank">${i+1}</span><span class="tg p">${esc(o.pattern||'未套用')}</span><span class="tg">${esc(o.audience||o.aud||'')}</span><span class="ms">${ringSm(o.s.score)}</span></div>
+ $('gOut').innerHTML=GEN.length?GEN.map((o,i)=>{const big=Math.min(o.thumb.length,Math.max(1,+o.big||o.thumb.length));const neg=o.s.why.filter(w=>w.v<0).slice(0,3);const tip=o.s.why.filter(w=>w.v===0&&w.src==='提醒'&&/LIVE/.test(w.txt));
+  return `<div class="card gc lift${i===0?' top':''}" style="--d:${i}"><div class="gh"><span class="rank">${i+1}</span><span class="tg p">${esc(o.pattern||'未套用')}</span><span class="tg">${esc(o.audience||o.aud||'')}</span>${o.sp?`<span class="tg sp">照${ST[I.live]}寫</span>`:''}<span class="ms">${ringSm(o.s.score)}</span></div>
   <div class="gt">${esc(o.title)}</div>
-  <div class="mock" aria-label="縮圖字預覽">${o.thumb.map((l,j)=>`<span class="${j+1===big?'big':''}">${esc(l)}</span>`).join('')}<em>縮圖字預覽</em></div>
+  <div class="mock" aria-label="縮圖字預覽">${o.thumb.map((l,j)=>`<span class="${/^LIVE$/i.test(l)?'live':j+1===big?'big':''}">${esc(l)}</span>`).join('')}<em>縮圖字預覽</em></div>
   <p class="why2"><b style="color:var(--ink)">${esc(o.angle||'')}</b>${o.why?'：'+esc(o.why):''}</p>
-  ${neg.length?`<div class="chk">${neg.map(w=>`<span class="m">${esc(w.txt.split('：')[0])}</span>`).join('')}</div>`:''}
+  ${neg.length||tip.length?`<div class="chk">${neg.map(w=>`<span class="m">${esc(w.txt.split('：')[0])}</span>`).join('')}${tip.map(w=>`<span>${esc(w.txt)}</span>`).join('')}</div>`:''}
   <div class="acts"><button type="button" class="ghost" data-put="A" data-i="${i}">放進 A 版</button><button type="button" class="ghost" data-put="B" data-i="${i}">放進 B 版</button><button type="button" class="ghost" data-put="C" data-i="${i}">放進 C 版</button><button type="button" data-copy="${i}">複製</button></div></div>`}).join(''):'<div class="small gnote">沒有生成出結果，請多填一點話題內容或關鍵詞再試。</div>';
  raf(()=>raf(()=>$('gOut').querySelectorAll('.fg').forEach(c=>c.style.strokeDashoffset=c.dataset.off)));
  $('gNote').textContent=src==='ai'?`AI 寫了 ${GEN.length} 組，已照分數排序。分數是對照爆款規律的估計。`:`句型版是骨架，用詞請再潤飾。${SAMPLE?'想要更自然的寫法可按 AI 生成。':''}`;
@@ -834,7 +881,7 @@ async function runAI(){
  try{let v;
   try{v=await s.json(aiPrompt(I),{modelTier:'default'})}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e;const r=await s(aiPrompt(I),{modelTier:'default'});v=JSON.parse(String(r.text).replace(/^[^{]*/,'').replace(/[^}]*$/,''))}
   let c=(v&&v.cands)||[];if(!c.length)throw{message:'empty'};
-  const bad=c.map((o,i)=>({o,i,d:dupLines(String(o.title||''),(Array.isArray(o.thumb)?o.thumb:[String(o.thumb||'')]))})).filter(x=>x.d.length);
+  const bad=c.map((o,i)=>({o,i,d:dupLines(String(o.title||''),(Array.isArray(o.thumb)?o.thumb:[String(o.thumb||'')]).filter(l=>!/^LIVE$/i.test(String(l))))})).filter(x=>x.d.length);
   if(bad.length){$('gNote').textContent='有幾組縮圖和標題重複，請 AI 改寫中…';
    try{const fix=await s.json(`下面幾組 YouTube 標題和縮圖字裡，縮圖和標題有重複的字句。請只改寫縮圖字，讓縮圖每一行都不和標題有連續 4 個字以上相同（人名可以保留），改寫成標題沒寫的另一個重點，行數和字數照原本，繁體中文，頻道是「${CH[I.c].name}」。只回 JSON：{"fix":[{"i":編號,"thumb":["第1行","第2行"]}]}
 ${bad.map(x=>`編號 ${x.i}｜標題：${x.o.title}｜縮圖：${(x.o.thumb||[]).join('／')}｜重複：${x.d.join('、')}`).join('\n')}`,{modelTier:'default'});
@@ -849,10 +896,10 @@ function initGen(){
  try{const d=JSON.parse(localStorage.getItem('lab_gen')||'null');if(d){if(CH[d.c])$('gCh').value=d.c;for(const k of ['gTopic','gKw','gOT','gOH'])$(k).value=d[k]||'';if(d.ty)$('gType').value=d.ty;if(d.live)$('gLive').value=d.live}}catch(e){}
  const save=()=>{try{localStorage.setItem('lab_gen',JSON.stringify({c:$('gCh').value,ty:$('gType').value,live:$('gLive').value,gTopic:$('gTopic').value,gKw:$('gKw').value,gOT:$('gOT').value,gOH:$('gOH').value}))}catch(e){}};
  ['gTopic','gKw','gOT','gOH'].forEach(k=>$(k).addEventListener('input',save));['gCh','gType','gLive'].forEach(k=>$(k).addEventListener('change',save));
- $('gAI').onclick=runAI;['gCh','gType'].forEach(k=>$(k).addEventListener('change',renderStyle));renderStyle();$('gRule').onclick=runRule;
+ $('gAI').onclick=runAI;['gCh','gType','gLive'].forEach(k=>$(k).addEventListener('change',renderStyle));renderStyle();$('gRule').onclick=runRule;
  $('gEx').onclick=()=>{$('gCh').value=$('sCh').options[0].value;$('gTopic').value='張又俠被查後，軍委只剩習近平和張升民。主持人認為習在清洗自己人，下一步可能輪到劉振立。';$('gKw').value='張又俠、張升民';$('gOT').value='習近平最新講話藏玄機；軍委人事；台海局勢全面解析';$('gOH').value='習近平最新講話藏玄機';save();runRule()};
  $('gOut').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const o=GEN[+(b.dataset.i??b.dataset.copy)];if(!o)return;
-  if(b.dataset.put){const v=b.dataset.put;$('sCh').value=$('gCh').value;$('sType').value=$('gType').value;$('sType').dispatchEvent(new Event('change'));$('t'+v).value=o.title;$('h'+v).value=o.thumb.join('\n');renderScore();b.textContent='已放進 '+v+' 版';document.getElementById('score').scrollIntoView?.({behavior:RM?'auto':'smooth'})}
+  if(b.dataset.put){const v=b.dataset.put;$('sCh').value=$('gCh').value;$('sType').value=$('gType').value;$('sLive').value=$('gLive').value;$('sLive').dispatchEvent(new Event('change'));$('sType').dispatchEvent(new Event('change'));$('t'+v).value=o.title;$('h'+v).value=o.thumb.join('\n');renderScore();b.textContent='已放進 '+v+' 版';document.getElementById('score').scrollIntoView?.({behavior:RM?'auto':'smooth'})}
   else{const ok=await copyText(o.title+'\n\n縮圖字：\n'+o.thumb.join('\n'));b.textContent=ok?'已複製':'請手動複製'}});
  const mode=$('gMode');
  SAMPLE_P=(window.claude&&typeof window.claude.use==='function')?Promise.race([window.claude.use('sample').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),20000))]):Promise.resolve(null);
@@ -868,7 +915,7 @@ async function start(){
  const ok=okRows();
  $('mInfo').textContent=`${M.chans.filter(c=>c.grp==='own').length} 個自家頻道 · ${M.chans.filter(c=>c.grp!=='own').length} 個競品 · ${V.length.toLocaleString()} 支影片（${ok.length.toLocaleString()} 支納入計算）· 資料至 2026-12-18`;
  $('fTopic').innerHTML+=TOPICS.map(t=>`<option>${esc(t)}</option>`).join('');
- pills('fGrp','頻道分組');pills('fType','類型');pills('fDays','發布時間');pills('fTopic','題材',true);pills('sType','類型');pills('sConv','簡體自動轉繁體');
+ pills('fGrp','頻道分組');pills('fType','類型');pills('fDays','發布時間');pills('fTopic','題材',true);pills('sType','類型');pills('sLive','影片狀態');$('sLive').addEventListener('change',renderScore);pills('sConv','簡體自動轉繁體');
  const own=M.chans.filter(c=>c.grp==='own'),oth=M.chans.filter(c=>c.grp!=='own');
  $('sCh').innerHTML=`<optgroup label="自家頻道">${own.map(c=>`<option value="${c.i}">${esc(c.name)}</option>`).join('')}</optgroup><optgroup label="競品">${oth.map(c=>`<option value="${c.i}">${esc(c.name)}</option>`).join('')}</optgroup>`;
  fillCh();restore();
