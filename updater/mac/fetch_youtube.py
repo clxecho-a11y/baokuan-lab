@@ -10,8 +10,18 @@ import common
 import yt_dlp
 
 TABS = [('videos', 'v', 600), ('shorts', 's', 400), ('streams', 'v', 300)]
-SHORTS_PER_CHANNEL = 60   # newest Shorts per channel to look up each week
-SHORTS_MAX = 1500         # cap per run (about an hour)
+SHORTS_PER_CHANNEL = 60   # newest Shorts per channel to keep looked up
+SHORTS_MAX = 400          # cap per run; the cache fills the rest over the following weeks
+SHORTS_GAP = 2.5          # seconds between lookups, to stay gentle with YouTube
+STOP_AFTER_FAILS = 8      # stop the lookups after this many failures in a row (YouTube is slowing us down)
+
+class QuietLog:
+    """For the one-by-one Shorts lookups: remember the last error instead of printing hundreds of lines."""
+    last = ''
+    def debug(self, msg): pass
+    def info(self, msg): pass
+    def warning(self, msg): pass
+    def error(self, msg): self.last = str(msg)[:160]
 
 class Log:
     """Keep yt-dlp quiet; a channel without a Shorts or Live tab is normal, not an error."""
@@ -71,9 +81,9 @@ def main():
     sc_path = common.p('raw', 'shorts_cache.json')
     cache = common.load_json(sc_path, {}) or {}
     now = time.time()
-    todo = []
+    per = []  # each channel's newest Shorts that need a lookup
     for c in result['channels']:
-        n = 0
+        L, n = [], 0
         for v in c['videos']:
             if v['t'] != 's' or n >= SHORTS_PER_CHANNEL:
                 continue
@@ -81,24 +91,33 @@ def main():
             e = cache.get(v['id'])
             fresh = e and (now - e.get('at', 0) < 6 * 86400 or (e.get('ts') and now - e['ts'] > 30 * 86400))
             if not fresh:
-                todo.append(v['id'])
+                L.append(v['id'])
+        per.append(L)
+    todo = []  # take turns across channels, so every channel gets some each week
+    for i in range(SHORTS_PER_CHANNEL):
+        todo += [L[i] for L in per if i < len(L)]
     todo = todo[:SHORTS_MAX]
-    looked, blocked = 0, False
+    looked, blocked, why = 0, False, ''
     if todo:
-        dopts = {'logger': Log(), 'quiet': True, 'no_warnings': True, 'skip_download': True}
+        qlog = QuietLog()
+        dopts = {'logger': qlog, 'quiet': True, 'no_warnings': True, 'skip_download': True}
+        fails = 0
         with yt_dlp.YoutubeDL(dopts) as dydl:
             for vid in todo:
                 try:
                     info = dydl.extract_info(f'https://www.youtube.com/shorts/{vid}', download=False, process=False)
                     cache[vid] = {'v': info.get('view_count'), 'ts': info.get('timestamp'), 'd': info.get('duration'), 'at': int(now)}
                     looked += 1
+                    fails = 0
                 except Exception as e:
                     msg = str(e)
-                    if 'confirm you' in msg or 'not a bot' in msg:
-                        # YouTube wants a sign-in check: stop here, never work around it
-                        blocked = True
+                    low = msg.lower()
+                    fails += 1
+                    if 'confirm you' in low or 'not a bot' in low or 'try again later' in low or '429' in low or fails >= STOP_AFTER_FAILS:
+                        # YouTube wants a check or is slowing us down: stop here, never work around it
+                        blocked, why = True, (msg or qlog.last)[:160]
                         break
-                time.sleep(1)
+                time.sleep(SHORTS_GAP)
     cache = {k: e for k, e in cache.items() if not e.get('ts') or now - e['ts'] < 220 * 86400}
     with open(sc_path, 'w') as f:
         json.dump(cache, f, separators=(',', ':'))
@@ -112,7 +131,7 @@ def main():
                     v['ts'] = e['ts']
                 if not v.get('dur') and e.get('d'):
                     v['dur'] = e['d']
-    print(f'Shorts looked up one by one: {looked} of {len(todo)}' + ('  (YouTube asked for a sign-in check, stopped early)' if blocked else ''), flush=True)
+    print(f'Shorts looked up one by one: {looked} of {len(todo)}' + (f'  (stopped early, YouTube is slowing down lookups; the rest wait for next week: {why})' if blocked else ''), flush=True)
     # Shorts (and some tab entries) come without a date: use the first week we saw them,
     # seeded from the dates in the current site data on the first run.
     fs_path = common.p('raw', 'first_seen.json')

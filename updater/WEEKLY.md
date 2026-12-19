@@ -4,7 +4,7 @@
 
 每週分兩段：
 1. **週日 06:00，Mac mini（不用 AI token）**：n8n 跑 `updater/mac/weekly.sh`，用 yt-dlp 抓 62 個頻道近半年的公開影片（不登入、不用 cookies），寫進 `raw/youtube.json.gz`，下載縮圖牆要用的縮圖到 `raw/thumbs/`，推回 GitHub。設定方法見 `updater/mac/README.md`。
-2. **週日 09:00 以後，雲端排程（Claude）**（Mac mini 這段會逐支補抓 Shorts 觀看數，大約要跑 1–1.5 小時）：照下面步驟重建網頁並推上 GitHub。
+2. **週日 07:00 以後，雲端排程（Claude）**（Mac mini 這段含逐支補抓 Shorts，約 1 小時）：照下面步驟重建網頁並推上 GitHub。
 
 ## 雲端排程步驟（給沒看過之前對話的 session）
 
