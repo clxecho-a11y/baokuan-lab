@@ -4,7 +4,7 @@
 
 每週分兩段：
 1. **週日 06:00，Mac mini（不用 AI token）**：n8n 跑 `updater/mac/weekly.sh`，用 yt-dlp 抓 62 個頻道近半年的公開影片（不登入、不用 cookies），寫進 `raw/youtube.json.gz`，下載縮圖牆要用的縮圖到 `raw/thumbs/`，推回 GitHub。設定方法見 `updater/mac/README.md`。
-2. **週日 Mac mini 跑完後，雲端排程（Claude）**：照下面步驟重建網頁並推上 GitHub。
+2. **週日 09:00 以後，雲端排程（Claude）**（Mac mini 這段會逐支補抓 Shorts 觀看數，大約要跑 1–1.5 小時）：照下面步驟重建網頁並推上 GitHub。
 
 ## 雲端排程步驟（給沒看過之前對話的 session）
 
@@ -13,7 +13,7 @@
    `python3 -c "import gzip,json;print(json.load(gzip.open('raw/youtube.json.gz','rt'))['fetched_at'])"`
    如果檔案不存在，或 `fetched_at` 比現在早超過 3 天：不要重建，回報「Mac mini 這週沒抓到 YouTube 資料，網頁維持上週版本」，然後結束。
    看 `raw/fetch_log.txt` 最後幾行，有 `NO VIDEOS for:` 的頻道寫進回報。
-2. **（有權限才做）YouTube Studio 點擊率**：用 Google Sheets 連接器開 `1dOKhPhnjLCLZeykKPVJBGR249ffE8Z-qw3mEZQvFGqg`（縮略圖點擊率數據2）。
+2. **（有權限才做）YouTube Studio 點擊率**：用任何一個能打開這張表的 Google Sheets 連接器（表在 echo.cheng@genesiskx.com 帳號那邊）開 `1dOKhPhnjLCLZeykKPVJBGR249ffE8Z-qw3mEZQvFGqg`（縮略圖點擊率數據2）。
    - 打不開（not found）就跳過這步，回報「點擊率資料沒更新：連接的 Google 帳號看不到那張表」。
    - 打得開：每個頻道分頁（「平均流量計算」以外）讀兩段：`'<分頁名>'!C1:F400`（Video ID、影片標題、發布日、Views）和 `'<分頁名>'!O1:R400`（Impressions、CTR(%)、Month、Content Type）。**不要讀 M、N 欄（收益、RPM）**，也不要寫進任何檔案。
    - 把每列組成 `[Video ID, 發布日, Views, Impressions, CTR, Content Type]`，存成 `/tmp/studio_new.json`，格式 `{"分頁名":[[...],...]}`，再跑 `python3 updater/add_studio.py /tmp/studio_new.json`。

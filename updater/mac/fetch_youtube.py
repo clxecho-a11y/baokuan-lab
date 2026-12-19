@@ -10,6 +10,8 @@ import common
 import yt_dlp
 
 TABS = [('videos', 'v', 600), ('shorts', 's', 400), ('streams', 'v', 300)]
+SHORTS_PER_CHANNEL = 60   # newest Shorts per channel to look up each week
+SHORTS_MAX = 1500         # cap per run (about an hour)
 
 class Log:
     """Keep yt-dlp quiet; a channel without a Shorts or Live tab is normal, not an error."""
@@ -47,6 +49,10 @@ def main():
     with yt_dlp.YoutubeDL(opts) as ydl:
         for c in chans:
             vids, errs = [], []
+            if not str(c.get('id', '')).startswith('UC'):
+                # no YouTube channel ID on file (e.g. crowdlens): skip quietly instead of asking YouTube for "-/videos"
+                result['channels'].append({'i': c['i'], 'name': c['name'], 'videos': [], 'errors': [], 'skipped': True})
+                continue
             for tab, t, limit in TABS:
                 L, err = list_tab(ydl, c['id'], tab, limit)
                 if err:
@@ -60,6 +66,53 @@ def main():
                 time.sleep(1.5)
             result['channels'].append({'i': c['i'], 'name': c['name'], 'videos': vids, 'errors': errs})
             print(f"{c['name']}: {len(vids)} videos" + (f"  ({'; '.join(errs)})" if errs else ''), flush=True)
+    # The Shorts tab list has no view counts or dates, so look up the newest Shorts one by one
+    # (public watch pages, no login). Results are cached so older Shorts are not looked up again.
+    sc_path = common.p('raw', 'shorts_cache.json')
+    cache = common.load_json(sc_path, {}) or {}
+    now = time.time()
+    todo = []
+    for c in result['channels']:
+        n = 0
+        for v in c['videos']:
+            if v['t'] != 's' or n >= SHORTS_PER_CHANNEL:
+                continue
+            n += 1
+            e = cache.get(v['id'])
+            fresh = e and (now - e.get('at', 0) < 6 * 86400 or (e.get('ts') and now - e['ts'] > 30 * 86400))
+            if not fresh:
+                todo.append(v['id'])
+    todo = todo[:SHORTS_MAX]
+    looked, blocked = 0, False
+    if todo:
+        dopts = {'logger': Log(), 'quiet': True, 'no_warnings': True, 'skip_download': True}
+        with yt_dlp.YoutubeDL(dopts) as dydl:
+            for vid in todo:
+                try:
+                    info = dydl.extract_info(f'https://www.youtube.com/shorts/{vid}', download=False, process=False)
+                    cache[vid] = {'v': info.get('view_count'), 'ts': info.get('timestamp'), 'd': info.get('duration'), 'at': int(now)}
+                    looked += 1
+                except Exception as e:
+                    msg = str(e)
+                    if 'confirm you' in msg or 'not a bot' in msg:
+                        # YouTube wants a sign-in check: stop here, never work around it
+                        blocked = True
+                        break
+                time.sleep(1)
+    cache = {k: e for k, e in cache.items() if not e.get('ts') or now - e['ts'] < 220 * 86400}
+    with open(sc_path, 'w') as f:
+        json.dump(cache, f, separators=(',', ':'))
+    for c in result['channels']:
+        for v in c['videos']:
+            e = cache.get(v['id']) if v['t'] == 's' else None
+            if e:
+                if v.get('views') is None and e.get('v') is not None:
+                    v['views'] = e['v']
+                if not v.get('ts') and e.get('ts'):
+                    v['ts'] = e['ts']
+                if not v.get('dur') and e.get('d'):
+                    v['dur'] = e['d']
+    print(f'Shorts looked up one by one: {looked} of {len(todo)}' + ('  (YouTube asked for a sign-in check, stopped early)' if blocked else ''), flush=True)
     # Shorts (and some tab entries) come without a date: use the first week we saw them,
     # seeded from the dates in the current site data on the first run.
     fs_path = common.p('raw', 'first_seen.json')
@@ -110,7 +163,7 @@ def main():
         if f.endswith('.jpg') and f[:-4] not in sel:
             os.remove(common.p('raw', 'thumbs', f)); removed += 1
     print(f'thumbnails selected {len(sel)}, newly downloaded {got}, removed {removed} no longer needed')
-    bad = [c['name'] for c in result['channels'] if not c['videos']]
+    bad = [c['name'] for c in result['channels'] if not c['videos'] and not c.get('skipped')]
     if bad:
         print('NO VIDEOS for: ' + '、'.join(bad))
 
