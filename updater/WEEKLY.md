@@ -19,7 +19,7 @@
    - 把每列組成 `[Video ID, 發布日, Views, Impressions, CTR, Content Type]`，存成 `/tmp/studio_new.json`，格式 `{"分頁名":[[...],...]}`，再跑 `python3 updater/add_studio.py /tmp/studio_new.json`。
 3. **競品表**：用 Google Sheets 連接器讀 `1ZjorrQUL8nQ3wgAyey4W079_oTGjHK5lk3LG4pj0TkI`（競爭頻道）。表上有、但 `data/meta.json` 的 chans 裡沒有的競品頻道，寫進回報（新頻道要人工加頻道 ID，這一步不自動加）。
 4. **縮圖字**：跑 `python3 updater/build.py --missing`，會列出還沒有縮圖字的縮圖檔。逐張用 Read 工具看圖，把圖上的大字照抄（繁體、用字照圖，行與行之間用「／」連起來，例：`張又俠倒台／軍權落誰手？`），寫進 `updater/thumbtext.json`（`{"影片ID":"縮圖字"}`）。圖上沒有字就寫 `（無字縮圖）`。
-5. **重建**：`python3 updater/build.py`（需要 Pillow：`pip install pillow`；需要 node）。
+5. **重建**：`python3 updater/build.py`。如果印出 `STOP:`，代表 Mac mini 的資料不完整，網頁不動，照實回報後結束（需要 Pillow：`pip install pillow`；需要 node）。
 6. **測試**：`npm i --prefix /tmp/jt jsdom@24 >/dev/null && NODE_PATH=/tmp/jt/node_modules node updater/test.js`。最後一行要是 `PASS`；不是的話不要推，回報失敗訊息。
 7. **推上 GitHub**：
    `git add data sprites updater/thumbtext.json updater/sources && git commit -m "每週更新 $(date +%F)" && git push`

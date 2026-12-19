@@ -35,6 +35,9 @@ def main():
     gal = [v for v in sel if v in have and texts.get(v)]
     order = {r['id']: (r['c'], 0 if sel[r['id']] == 'top' else 1, -(r['mult'] or 0)) for r in rows if r['id'] in sel}
     gal.sort(key=lambda v: order.get(v, (999, 0, 0)))
+    usable = sum(r[7] for r in out)
+    if '--force' not in sys.argv and (usable < 5000 or len(gal) < 100):
+        sys.exit(f'STOP: only {usable} usable videos and {len(gal)} thumbnails ready; the Mac mini fetch looks incomplete, so the site was left unchanged')
     thumb = {}
     from PIL import Image
     sheets = []
