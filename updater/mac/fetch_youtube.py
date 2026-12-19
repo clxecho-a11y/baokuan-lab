@@ -11,6 +11,15 @@ import yt_dlp
 
 TABS = [('videos', 'v', 600), ('shorts', 's', 400), ('streams', 'v', 300)]
 
+class Log:
+    """Keep yt-dlp quiet; a channel without a Shorts or Live tab is normal, not an error."""
+    def debug(self, msg): pass
+    def info(self, msg): pass
+    def warning(self, msg): pass
+    def error(self, msg):
+        if 'does not have a' not in msg:
+            print(msg, file=sys.stderr)
+
 def list_tab(ydl, cid, tab, limit):
     url = f'https://www.youtube.com/channel/{cid}/{tab}'
     try:
@@ -29,7 +38,8 @@ def list_tab(ydl, cid, tab, limit):
 
 def main():
     chans = common.channels()
-    opts = {'extract_flat': 'in_playlist', 'skip_download': True, 'quiet': True, 'no_warnings': True,
+    os.makedirs(common.p('raw', 'thumbs'), exist_ok=True)
+    opts = {'logger': Log(), 'extract_flat': 'in_playlist', 'skip_download': True, 'quiet': True, 'no_warnings': True,
             'ignoreerrors': False, 'playlistend': 600,
             'extractor_args': {'youtubetab': {'approximate_date': ['']}}}
     result = {'fetched_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),

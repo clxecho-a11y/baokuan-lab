@@ -3,8 +3,8 @@
 所有時間皆為美東時間（ET）。網頁：https://clxecho-a11y.github.io/baokuan-lab/ ，庫：clxecho-a11y/baokuan-lab（main）。
 
 每週分兩段：
-1. **週一 06:00，Mac mini（不用 AI token）**：n8n 跑 `updater/mac/weekly.sh`，用 yt-dlp 抓 62 個頻道近半年的公開影片（不登入、不用 cookies），寫進 `raw/youtube.json.gz`，下載縮圖牆要用的縮圖到 `raw/thumbs/`，推回 GitHub。設定方法見 `updater/mac/README.md`。
-2. **週一 10:00，雲端排程（Claude）**：照下面步驟重建網頁並推上 GitHub。
+1. **週日 06:00，Mac mini（不用 AI token）**：n8n 跑 `updater/mac/weekly.sh`，用 yt-dlp 抓 62 個頻道近半年的公開影片（不登入、不用 cookies），寫進 `raw/youtube.json.gz`，下載縮圖牆要用的縮圖到 `raw/thumbs/`，推回 GitHub。設定方法見 `updater/mac/README.md`。
+2. **週日 Mac mini 跑完後，雲端排程（Claude）**：照下面步驟重建網頁並推上 GitHub。
 
 ## 雲端排程步驟（給沒看過之前對話的 session）
 
